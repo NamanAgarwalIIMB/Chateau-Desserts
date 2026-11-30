@@ -110,6 +110,7 @@
         <label for="itemDescription">Description</label>
         <textarea id="itemDescription" placeholder="Write a short item description"></textarea>
         <label class="checkbox-line"><input type="checkbox" id="itemActive" checked> Show this item on the website</label>
+        <label class="checkbox-line"><input type="checkbox" id="itemBestSeller"> Feature this item in Best Sellers</label>
         <div class="form-actions">
           <button type="submit" class="primary">Save item</button>
           <button type="button" class="secondary" onclick="clearItemForm()">Clear form</button>
@@ -155,7 +156,7 @@
         <div id="typeList"></div>
         <div class="panel" style="margin-top:28px;">
           <h2>Menu section order</h2>
-          <p class="note">Use the arrows to decide the order in which menu sections appear on the customer website. Standalone Items can also be moved.</p>
+          <p class="note">Use the arrows to decide the order in which menu sections appear on the customer website. Standalone products remain visible without a public category heading.</p>
           <div id="menuOrderList"></div>
           <p id="menuOrderMessage" class="note" aria-live="polite"></p>
         </div>
@@ -301,7 +302,7 @@
         const placement = item.dessertTypeId ? (type?.name || "Unassigned type") : "Standalone item";
         return `<div class="row">
           <div><strong>${escapeHtml(item.name)}</strong>
-            <div class="note">${escapeHtml(placement)} | INR ${formatMoney(item.price)} each | ${item.active ? "Visible" : "Hidden"}</div>
+            <div class="note">${escapeHtml(placement)} | INR ${formatMoney(item.price)} each | ${item.active ? "Visible" : "Hidden"}${item.bestSeller ? " | Best Seller" : ""}</div>
             ${item.description ? `<div class="note">${escapeHtml(item.description)}</div>` : ""}
           </div>
           <div class="row-actions">
@@ -321,6 +322,7 @@
       element("itemPrice").value = item.price;
       element("itemDescription").value = item.description || "";
       element("itemActive").checked = item.active;
+      element("itemBestSeller").checked = Boolean(item.bestSeller);
       element("itemImage").value = "";
       selectedImage = null;
       if (item.imageUrl) {
@@ -337,6 +339,7 @@
     function clearItemForm() {
       ["itemId", "itemName", "itemPrice", "itemDescription"].forEach(id => { element(id).value = ""; });
       element("itemActive").checked = true;
+      element("itemBestSeller").checked = false;
       element("itemImage").value = "";
       element("imagePreview").classList.add("hidden");
       selectedImage = null;
@@ -376,6 +379,7 @@
         price: element("itemPrice").value,
         description: element("itemDescription").value.trim(),
         active: element("itemActive").checked,
+        bestSeller: element("itemBestSeller").checked,
         image: selectedImage
       };
       try {

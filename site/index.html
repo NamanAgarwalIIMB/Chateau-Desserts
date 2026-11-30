@@ -4,8 +4,25 @@
   <!-- 1. PAGE INFORMATION -->
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Chateau Desserts</title>
-  <meta name="description" content="Small batch desserts from Chateau Desserts. Local pre-orders in Surat, Gujarat.">
+  <title>Chateau Desserts | Premium Desserts in Surat</title>
+  <meta name="description" content="Discover thoughtfully crafted desserts from Chateau Desserts. Explore our curated dessert menu and pre-order for local delivery in Surat, Gujarat.">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Chateau Desserts | Premium Desserts in Surat">
+  <meta property="og:description" content="Thoughtfully crafted desserts, prepared fresh on a pre-order basis in Surat, Gujarat.">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Bakery",
+    "name": "Chateau Desserts",
+    "description": "A dessert brand offering thoughtfully crafted desserts on a pre-order basis in Surat, Gujarat.",
+    "areaServed": {"@type": "City", "name": "Surat"},
+    "address": {"@type": "PostalAddress", "addressLocality": "Surat", "addressRegion": "Gujarat", "addressCountry": "IN"},
+    "telephone": "+91-8980595645",
+    "sameAs": ["https://www.instagram.com/chateau.desserts/"]
+  }
+  </script>
 
   <!-- 2. BRAND STYLES -->
   <style>
@@ -26,6 +43,15 @@
     .topbar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 16px 5vw; background: rgba(251,248,244,.97); border-bottom: 1px solid var(--line); }
     .brand { font: bold 23px Georgia, serif; }
     .nav { display: flex; align-items: center; gap: 22px; color: var(--muted); font-size: 14px; }
+    .category-nav { position:relative; }
+    .category-nav summary { list-style:none; cursor:pointer; }
+    .category-nav summary::-webkit-details-marker { display:none; }
+    .category-nav-menu { position:absolute; top:calc(100% + 12px); left:0; min-width:190px; max-height:65vh; overflow:auto; padding:7px; background:#fff; border:1px solid var(--line); box-shadow:0 12px 28px #241a1720; z-index:30; }
+    .category-nav-menu a { display:block; padding:10px 12px; border-radius:4px; white-space:nowrap; }
+    .category-nav-menu a:hover { background:#f7eceb; color:var(--accent); }
+    .best-sellers-section { margin:0 0 42px; }
+    .best-seller-label { display:inline-block; margin-bottom:8px; padding:5px 8px; background:#f4e8df; color:var(--accent); font-size:10px; letter-spacing:1.4px; text-transform:uppercase; font-weight:bold; }
+    .item-card .best-seller-label { margin:0 0 9px; }
     .primary, .secondary, .remove, .qty button { border: 0; padding: 11px 16px; border-radius: 3px; }
     .primary { background: var(--accent); color: var(--white); }
     .primary:disabled { opacity: .55; cursor: not-allowed; }
@@ -153,7 +179,8 @@
     .message { color: var(--accent); font-size: 13px; line-height: 1.5; }
     @media(max-width:800px) {
       .nav { gap: 12px; }
-      .nav a:not(.cart-link) { display: none; }
+      .nav > a:not(.cart-link) { display: none; }
+      .category-nav summary { font-size:13px; }
       .item-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
       .about-grid { grid-template-columns: 1fr; }
       .contact-details { grid-template-columns: 1fr; }
@@ -183,6 +210,10 @@
     <a class="brand" href="#home">Chateau Desserts</a>
     <nav class="nav" aria-label="Main navigation">
       <a href="#menu">Menu</a>
+      <details class="category-nav" id="categoryNav">
+        <summary>Categories ▾</summary>
+        <div class="category-nav-menu" id="categoryNavMenu"><a href="#menu">View all</a></div>
+      </details>
       <a href="#about">About Us</a>
       <a href="#contact">Contact Us</a>
       <button class="primary cart-link" onclick="openCart()">Cart (<span id="cartCount">0</span>)</button>
@@ -293,7 +324,7 @@
     // =====================================================================
     const API_URL = "/.netlify/functions/api";
     const WHATSAPP_NUMBER = "918980595645";
-    const MENU_CACHE_KEY = "chateau-desserts-menu-v10";
+    const MENU_CACHE_KEY = "chateau-desserts-menu-v12";
     // Keep a persistent copy so repeat visitors see the catalogue immediately.
     // Stale data is displayed first and refreshed from the CDN in the background.
     const MENU_CACHE_MAX_AGE = 30 * 24 * 60 * 60 * 1000;
@@ -342,6 +373,7 @@
       menuItems = Array.isArray(data.items) ? data.items : [];
       menuOrder = Array.isArray(data.menuOrder) ? data.menuOrder : [];
       renderMenu();
+      renderCategoryNavigation();
     }
 
     async function loadMenu() {
@@ -395,6 +427,20 @@
     // Box types open a build-your-own-box form. Individual types show product
     // cards with their own full price and a quantity field.
     // =====================================================================
+    function sectionAnchor(sectionId) {
+      return `menu-section-${String(sectionId).replace(/[^a-zA-Z0-9_-]/g, "-")}`;
+    }
+
+    function renderCategoryNavigation() {
+      const target = document.getElementById("categoryNavMenu");
+      if (!target) return;
+      const activeTypes = dessertTypes.filter(type => type.active);
+      const hasStandalone = menuItems.some(item => !item.dessertTypeId && item.active);
+      const entries = activeTypes.map(type => `<a href="#${sectionAnchor(type.id)}" onclick="document.getElementById('categoryNav').open=false">${escapeHtml(type.name)}</a>`);
+      if (hasStandalone) entries.push(`<a href="#${sectionAnchor("standalone")}" onclick="document.getElementById('categoryNav').open=false">More desserts</a>`);
+      target.innerHTML = `<a href="#menu" onclick="document.getElementById('categoryNav').open=false">View all</a>${entries.join("")}`;
+    }
+
     function imageMarkup(item, extraClass = "") {
       const url = String(item?.imageUrl || "").trim();
       const name = escapeHtml(item?.name || "Chateau Desserts");
@@ -428,6 +474,14 @@
 
     // The owner can arrange all menu sections from Admin. A standalone section
     // is included as a movable section even though it is not a dessert type.
+    function renderBestSellerCard(item) {
+      const type = getType(item.dessertTypeId);
+      const action = type && type.orderMode === "box"
+        ? `<button class="primary full" type="button" onclick="openBoxBuilder('${escapeHtml(type.id)}')">Choose ${escapeHtml(type.name.toLowerCase())}</button>`
+        : `<input class="quantity-input" id="quantity-${escapeHtml(item.id)}" type="number" min="1" max="99" value="1" aria-label="Quantity for ${escapeHtml(item.name)}"><button class="primary full" type="button" onclick="addIndividualItem('${escapeHtml(item.id)}')">Add to cart</button>`;
+      return `<article class="item-card">${imageMarkup(item, "item-photo-shell")}<div class="item-card-info"><span class="best-seller-label">Bestseller</span><strong>${escapeHtml(item.name)}</strong><p>${escapeHtml(item.description || "")}</p><div class="item-card-bottom"><strong>INR ${formatMoney(item.price)}</strong></div>${action}</div></article>`;
+    }
+
     function renderMenu() {
       const menu = document.getElementById("menuContent");
       const standaloneItems = menuItems.filter(item => !item.dessertTypeId && item.active);
@@ -435,12 +489,15 @@
       for (const type of dessertTypes) if (!order.includes(type.id)) order.push(type.id);
       if (!order.includes("__standalone__")) order.push("__standalone__");
       let html = "";
+      const bestSellers = menuItems.filter(item => item.active && item.bestSeller);
+      if (bestSellers.length) {
+        html += `<section class="best-sellers-section" id="menu-section-bestsellers"><div class="eyebrow">Customer favourites</div><h3>Best Sellers</h3><div class="item-grid">${bestSellers.map(renderBestSellerCard).join("")}</div></section>`;
+      }
 
       for (const sectionId of order) {
         if (sectionId === "__standalone__") {
           if (standaloneItems.length) {
-            html += `<section class="type-section standalone-section">
-              <div class="eyebrow">Menu</div><h3>Standalone Items</h3>
+            html += `<section class="type-section standalone-section" id="${sectionAnchor("standalone")}">
               <div class="item-grid">${standaloneItems.map(renderIndividualItemCard).join("")}</div>
             </section>`;
           }
@@ -462,7 +519,7 @@
                 <button class="gallery-arrow" type="button" aria-label="Scroll flavours right" onclick="scrollFlavourGallery('${galleryId}', 1)">›</button>
               </div>`
             : "";
-          html += `<article class="type-card">
+          html += `<article class="type-card" id="${sectionAnchor(type.id)}">
             <div class="eyebrow">Build your own box</div>
             <h3>${escapeHtml(type.name)}</h3>
             <p>Choose ${escapeHtml(sizes)} and select the flavour of every individual piece.</p>
@@ -472,7 +529,7 @@
         } else {
           const entries = itemsForType(type.id);
           if (!entries.length) continue;
-          html += `<section class="type-section">
+          html += `<section class="type-section" id="${sectionAnchor(type.id)}">
             <div class="eyebrow">Menu</div><h3>${escapeHtml(type.name)}</h3>
             <div class="item-grid">${entries.map(renderIndividualItemCard).join("")}</div>
           </section>`;
@@ -488,6 +545,7 @@
       return `<article class="item-card">
         ${imageMarkup(item, "item-photo-shell")}
         <div class="item-card-info">
+          ${item.bestSeller ? '<span class="best-seller-label">Bestseller</span>' : ''}
           <strong>${escapeHtml(item.name)}</strong>
           <p>${escapeHtml(item.description || "")}</p>
           <div class="item-card-bottom">

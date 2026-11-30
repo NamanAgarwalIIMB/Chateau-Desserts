@@ -46,7 +46,7 @@ const STARTER_ITEMS = [
 ];
 
 const DESSERT_TYPE_COLUMNS = ["id", "name", "orderMode", "boxSizes", "active", "createdAt"];
-const ITEM_COLUMNS = ["id", "dessertTypeId", "name", "description", "price", "imageUrl", "active", "createdAt"];
+const ITEM_COLUMNS = ["id", "dessertTypeId", "name", "description", "price", "imageUrl", "active", "createdAt", "bestSeller"];
 const MENU_SETTINGS_COLUMNS = ["key", "value"];
 const MENU_ORDER_KEY = "sectionOrder";
 const STANDALONE_SECTION_ID = "__standalone__";
@@ -265,7 +265,7 @@ async function seedDessertTypesIfEmpty(sheets) {
 }
 
 async function seedItemsIfEmpty(sheets) {
-  const currentItems = await readSheetRows(sheets, "Items!A2:H");
+  const currentItems = await readSheetRows(sheets, "Items!A2:I");
   if (currentItems.length) return;
 
   // Upgrade existing Version 5 box-builder data without losing the existing
@@ -296,16 +296,17 @@ async function seedItemsIfEmpty(sheets) {
         Math.max(0, Math.round(199 + Number(row[4] || 0))),
         String(row[5] || ""),
         String(row[6]).toLowerCase() !== "false",
-        String(row[7] || readableCreatedAt())
+        String(row[7] || readableCreatedAt()),
+        false
       ]);
     }
-    await appendSheetRows(sheets, "Items!A:H", newRows);
+    await appendSheetRows(sheets, "Items!A:I", newRows);
     return;
   }
 
-  await appendSheetRows(sheets, "Items!A:H", STARTER_ITEMS.map(item => [
+  await appendSheetRows(sheets, "Items!A:I", STARTER_ITEMS.map(item => [
     item.id, item.dessertTypeId, item.name, item.description, item.price,
-    item.imageUrl, item.active, readableCreatedAt()
+    item.imageUrl, item.active, readableCreatedAt(), false
   ]));
 }
 
@@ -409,7 +410,8 @@ function rowToItem(row) {
     price: Number(row[4] || 0),
     imageUrl: normalizeImageUrl(row[5]),
     active: String(row[6]).toLowerCase() !== "false",
-    createdAt: String(row[7] || "")
+    createdAt: String(row[7] || ""),
+    bestSeller: String(row[8]).toLowerCase() === "true"
   };
 }
 
@@ -421,7 +423,7 @@ async function getCatalogue(sheets, includeInactive = false, fresh = false) {
 
   const [typeRows, itemRows, settingsRows] = await Promise.all([
     readSheetRows(sheets, "DessertTypes!A2:F"),
-    readSheetRows(sheets, "Items!A2:H"),
+    readSheetRows(sheets, "Items!A2:I"),
     readSheetRows(sheets, "MenuSettings!A2:B")
   ]);
   const allTypes = typeRows.map(rowToDessertType).filter(type => type.id);
@@ -685,7 +687,7 @@ async function deleteDessertType(request, sheets, url) {
   requireAdmin(request);
   const id = url.searchParams.get("id");
   if (!id) throw new Error("Missing dessert type ID.");
-  const items = await readSheetRows(sheets, "Items!A2:H");
+  const items = await readSheetRows(sheets, "Items!A2:I");
   if (items.some(row => String(row[1]) === id)) {
     throw new Error("This dessert type still has items. Delete or move those items before deleting the type.");
   }
@@ -766,7 +768,7 @@ async function saveItem(request, sheets) {
     throw new Error("Choose an active dessert type or select Standalone item.");
   }
 
-  const rows = await readSheetRows(sheets, "Items!A2:H");
+  const rows = await readSheetRows(sheets, "Items!A2:I");
   const id = String(body.id || uniqueId(name));
   const existingIndex = rows.findIndex(row => String(row[0]) === id);
   const existing = existingIndex >= 0 ? rowToItem(rows[existingIndex]) : null;
@@ -774,17 +776,17 @@ async function saveItem(request, sheets) {
   if (body.image && body.image.base64) imageUrl = await uploadItemImageToGitHub(body.image, name);
   const rowValues = [[
     id, dessertTypeId, name, String(body.description || "").trim(), price,
-    imageUrl, body.active !== false, existing?.createdAt || readableCreatedAt()
+    imageUrl, body.active !== false, existing?.createdAt || readableCreatedAt(), body.bestSeller === true
   ]];
 
   if (existingIndex >= 0) {
     const rowNumber = existingIndex + 2;
     await sheets.spreadsheets.values.update({
-      spreadsheetId: getSpreadsheetId(), range: `Items!A${rowNumber}:H${rowNumber}`,
+      spreadsheetId: getSpreadsheetId(), range: `Items!A${rowNumber}:I${rowNumber}`,
       valueInputOption: "RAW", requestBody: { values: rowValues }
     });
   } else {
-    await appendSheetRows(sheets, "Items!A:H", rowValues);
+    await appendSheetRows(sheets, "Items!A:I", rowValues);
   }
   invalidateMenuCache();
   return { ok: true, item: rowToItem(rowValues[0]) };
@@ -794,7 +796,7 @@ async function deleteItem(request, sheets, url) {
   requireAdmin(request);
   const id = url.searchParams.get("id");
   if (!id) throw new Error("Missing item ID.");
-  const rows = await readSheetRows(sheets, "Items!A2:H");
+  const rows = await readSheetRows(sheets, "Items!A2:I");
   const index = rows.findIndex(row => String(row[0]) === id);
   if (index < 0) throw new Error("Item not found.");
   await deleteSheetRow(sheets, "Items", index);
