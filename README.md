@@ -1,4 +1,4 @@
-# Chateau Desserts Website V11
+# Chateau Desserts Website V10
 
 This is the complete V10 website package, based on the original V9 project. It preserves the V9 storefront and admin experience and adds persistent browser caching plus Netlify CDN caching for the public menu. It includes:
 
@@ -84,3 +84,7 @@ The error `Missing Netlify environment variable: GITHUB_OWNER` means the Netlify
 You must also set `GITHUB_TOKEN` to a GitHub token authorised to write repository contents. For a fine-grained token, grant access to the target repository and **Contents: Read and write**. Keep the token in Netlify environment variables only; never put it in HTML or commit it to GitHub. Set `GITHUB_BRANCH=website-development` for the development deploy context. Keep the production-context value unchanged. After changing environment variables, trigger a deploy of the development branch so the function receives them.
 
 V11 cannot guess your GitHub owner, repository, or token; enter the real values from your GitHub repository and token settings.
+
+
+## V11.1 colour palette
+V11.1 is the separate colour-theme edition of V11. It uses `#FFE3C7` and `#B8441D` as the signature colours, supported by warm cream `#FFF8F1`, deep cocoa `#3B241C`, muted taupe `#80675B`, soft border `#E9CDB8`, and warm white `#FFFCF8`. No layout or functional changes are made beyond V11.
